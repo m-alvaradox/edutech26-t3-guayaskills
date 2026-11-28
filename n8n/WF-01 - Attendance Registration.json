@@ -1,0 +1,580 @@
+{
+  "name": "WF-01 - Attendance Registration",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "attendance/register",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "f2699765-b1ed-46b3-b0e5-23c7b55f2863",
+      "name": "Receive Attendance",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        176,
+        -112
+      ],
+      "webhookId": "d391fa5b-abfa-495d-9f5f-17e3a6e18709"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "11b8e5e5-eb03-4e29-9b82-5672844d1c2a",
+              "name": "student_id",
+              "value": "={{ $json.body.student_id }}",
+              "type": "string"
+            },
+            {
+              "id": "91f9e6a0-1afd-4c2c-91cf-4452611a54d5",
+              "name": "entry_time",
+              "value": "={{ $json.body.entry_time }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "42543d77-e843-4394-9ff5-d9d86ff16625",
+      "name": "Normalize Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        368,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c70942e6-8702-4306-8270-5e911de2c22a",
+              "leftValue": "={{ $json.student_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "026f4462-dc7a-4a72-814c-f97ed45be93d",
+              "leftValue": "={{ $json.entry_time }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "5e1f1b37-19de-4fc2-8ad8-2188fe3255cc",
+              "leftValue": "={{ DateTime.fromISO($json.entry_time).isValid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "be58c123-6b98-47f7-bcc4-7efc8e761092",
+      "name": "Validate Input",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        592,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "estudiantes",
+          "mode": "list",
+          "cachedResultName": "estudiantes"
+        },
+        "where": {
+          "values": [
+            {
+              "column": "codigo",
+              "value": "={{ $json.student_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0ca8a6c9-df50-48e7-ae36-3c8e4e6813df",
+      "name": "Get Student",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        864,
+        -384
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "n2H1DE8f6xa6DzHZ",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "516d3d78-4933-4e38-9cc2-4dc3520ae0cc",
+              "name": "on_time",
+              "value": "={{ $json.entry_time.slice(11, 13) === '07:00' }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "71a28629-8e05-4880-a409-8b467014acc3",
+      "name": "On time",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"success\": false,\n  \"error\": \"INVALID_REQUEST\",\n  \"message\": \"student_id and a valid entry_time are required.\"\n}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "656bdc1d-3d13-43fb-9015-4e64454f6877",
+      "name": "Invalid Request",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        800,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "4a0ac517-f1c2-4f82-aa5b-1dbdb7a80abf",
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        1136,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9157fbf7-5e9d-47f8-a88c-81c23d442e04",
+              "name": "student_id",
+              "value": "={{ $json.codigo }}",
+              "type": "string"
+            },
+            {
+              "id": "856cb6ff-5d07-405f-9f2c-a828423d2c56",
+              "name": "student_name",
+              "value": "={{ $json.nombre_ficticio }}",
+              "type": "string"
+            },
+            {
+              "id": "f9287eee-7479-451e-aa81-745f07654c37",
+              "name": "course",
+              "value": "={{ $json.curso }}",
+              "type": "string"
+            },
+            {
+              "id": "a1f7b9f2-0c41-43df-8139-303230e8bb27",
+              "name": "paralelo",
+              "value": "={{ $json.paralelo }}",
+              "type": "string"
+            },
+            {
+              "id": "fd3673ee-b607-41bd-a846-98f8871ae0ec",
+              "name": "on_time",
+              "value": "={{ $json.on_time }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "275d4527-77d4-4495-b2a1-c3ca3e48b919",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ student_id: $json.student_id, student_name: $json.student_name, course: $json.course, paralelo: $json.paralelo, on_time: $json.on_time, success: true, message: 'Input validated successfully.' }) }}",
+        "options": {}
+      },
+      "id": "ecc1bee2-7fbb-4596-a7e7-5cdaede49456",
+      "name": "Valid Request",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1536,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "asistencia",
+          "mode": "list",
+          "cachedResultName": "asistencia"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "codigo_estudiante": "={{ $json.student_id }}",
+            "fecha": "={{ $json.entry_time.slice(0,10) }}",
+            "estado": "={{ $json.on_time === false ? \"atraso\" : \"presente\" }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "codigo_estudiante",
+              "displayName": "codigo_estudiante",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1328,
+        64
+      ],
+      "id": "0b804102-0fa4-4576-a433-9ee48ab0155c",
+      "name": "Insert rows in a table",
+      "credentials": {
+        "postgres": {
+          "id": "n2H1DE8f6xa6DzHZ",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "40012ea5-4ee8-4d53-98f9-fdbcad39c37b",
+      "name": "Merge1",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        1136,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ba3712b7-b29d-4f76-9376-95173912b8e1",
+              "leftValue": "={{ $json.on_time }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1392,
+        -128
+      ],
+      "id": "02fa7f44-3043-4c3a-b02b-af8b12c3814f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        1184,
+        -128
+      ],
+      "id": "8226ccbf-3e34-4a3f-bb2b-1a44d625ef46",
+      "name": "Merge2"
+    },
+    {
+      "parameters": {
+        "chatId": "=7879836531",
+        "text": "=Se registra un atraso en la asistencia de su representado {{ $json.nombre_ficticio }}. Hora y fecha de entrada: {{ $json.entry_time }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1648,
+        -144
+      ],
+      "id": "73c4888c-ceeb-4e71-8898-eadcdf403aba",
+      "name": "Send a text message",
+      "webhookId": "6b60ce57-2952-443b-b81c-d3be1c962941",
+      "credentials": {
+        "telegramApi": {
+          "id": "xDYlkDtEp4SA2P27",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive Attendance": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "Validate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Input": {
+      "main": [
+        [
+          {
+            "node": "Get Student",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "On time",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invalid Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Student": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On time": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          },
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Valid Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Request": {
+      "main": [
+        []
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Insert rows in a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge2": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "fe5e08d4-0488-45f8-acc1-4a721c3ab220",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "59b21b9a69f3a8b96b616676a7f69c5ab9570ab20c72baabfa3ae43117a32914"
+  },
+  "nodeGroups": [],
+  "id": "cZLYOFY8KdyRg5Ss",
+  "tags": []
+}
