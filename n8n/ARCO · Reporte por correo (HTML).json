@@ -1,0 +1,180 @@
+{
+  "name": "ARCO · Reporte por correo (HTML)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "15 12 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "b33c75e0-5fe7-4e02-a81f-fd7ce677b02e",
+      "name": "Todos los días 12:15 (reporte)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -64,
+        -208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "e8d8a624-de70-4aec-b5be-2f4a46e61f51",
+      "name": "Enviar reporte (demo)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== CONFIGURACIÓN DEL REPORTE =====\n// Cambia el correo por el del profesor o encargado (varios: separados por coma).\nreturn [{ json: {\n  destinatario: 'andreslayedra8d@gmail.com',\n  curso: '8vo EGB',     // '' = todos los cursos\n  paralelo: 'A'         // '' = todos los paralelos\n} }];"
+      },
+      "id": "a2a65025-1d4a-4caf-afa4-c40da905c7a7",
+      "name": "Config reporte",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH hoy AS (SELECT (now() AT TIME ZONE 'America/Guayaquil')::date AS d)\nSELECT e.codigo, e.nombre_ficticio, e.curso, e.paralelo,\n       COALESCE(a.estado, 'sin_registro') AS estado,\n       (av.codigo_estudiante IS NOT NULL) AS avisado,\n       j.motivo, j.detalle, j.revision,\n       hoy.d::text AS fecha\nFROM estudiantes e\nCROSS JOIN hoy\nLEFT JOIN LATERAL (\n  SELECT x.estado FROM asistencia x\n  WHERE x.codigo_estudiante = e.codigo AND x.fecha::date = hoy.d\n  LIMIT 1\n) a ON true\nLEFT JOIN avisos_falta av ON av.codigo_estudiante = e.codigo AND av.fecha = hoy.d\nLEFT JOIN justificaciones j ON j.codigo_estudiante = e.codigo AND j.fecha = hoy.d\nWHERE true\n{{ $json.curso ? \"AND e.curso = '\" + $json.curso + \"'\" : \"\" }}\n{{ $json.paralelo ? \"AND e.paralelo = '\" + $json.paralelo + \"'\" : \"\" }}\nORDER BY e.curso, e.paralelo, e.codigo;",
+        "options": {}
+      },
+      "id": "3696fb20-f2ea-4171-8ff9-8d86828c75b9",
+      "name": "Datos del reporte",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        416,
+        -96
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "GirnAI0eaGNDk7i6",
+          "name": "Railway Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ARCO Asistencia · correo HTML amigable (tarjetas, colores pastel, emojis).\nconst cfg = $('Config reporte').first().json;\nconst filas = $input.all().map(i => i.json).filter(r => r.codigo);\nconst esc = t => String(t ?? '').replace(/[&<>\"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));\nconst fecha = filas[0]?.fecha || new Date().toISOString().slice(0, 10);\nlet fechaTxt = fecha;\ntry {\n  const t = new Date(fecha + 'T12:00:00').toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });\n  fechaTxt = t.charAt(0).toUpperCase() + t.slice(1);\n} catch (e) {}\nconst cursoTxt = cfg.curso ? `${cfg.curso} ${cfg.paralelo || ''}`.trim() : 'todos los cursos';\n\nconst ESTADOS = {\n  presente:            ['🌟', 'Presente',    '#E7F8EC', '#1F7A3A'],\n  atraso:              ['⏰', 'Atraso',      '#FFF3D6', '#8A5A00'],\n  falta_injustificada: ['🎒', 'Faltó',       '#FFE4E6', '#B4233A'],\n  falta:               ['🎒', 'Faltó',       '#FFE4E6', '#B4233A'],\n  falta_justificada:   ['💙', 'Justificada', '#E3EEFF', '#1D4ED8'],\n  sin_registro:        ['❔', 'Sin registro','#F1EEF6', '#6B5E7B'],\n};\nconst cuenta = (...k) => filas.filter(r => k.includes(r.estado)).length;\nconst chips = [\n  ['🌟', cuenta('presente'), 'Presentes', '#E7F8EC', '#1F7A3A'],\n  ['⏰', cuenta('atraso'), 'Atrasos', '#FFF3D6', '#8A5A00'],\n  ['🎒', cuenta('falta_injustificada', 'falta'), 'Faltas', '#FFE4E6', '#B4233A'],\n  ['💌', filas.filter(r => r.motivo).length, 'Justificaciones', '#EDE7FF', '#5B3CC4'],\n].map(c => `<td width=\"25%\" style=\"padding:4px;\"><div style=\"background:${c[3]};border-radius:18px;padding:12px 4px;text-align:center;\">\n  <div style=\"font-size:22px;line-height:1;\">${c[0]}</div>\n  <div style=\"font-size:26px;font-weight:800;color:${c[4]};\">${c[1]}</div>\n  <div style=\"font-size:12px;color:${c[4]};font-weight:700;\">${c[2]}</div></div></td>`).join('');\n\nconst AVATAR = ['#FFD6A5', '#CDEAC0', '#BDE0FE', '#FFC8DD', '#E2C2FF'];\nconst tarjetas = filas.map((r, i) => {\n  const e = ESTADOS[r.estado] || ['❔', esc(r.estado), '#F1EEF6', '#6B5E7B'];\n  const ini = String(r.nombre_ficticio || r.codigo).split(/\\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();\n  const nota = r.motivo\n    ? `💌 ${esc(r.motivo)}: ${esc(r.detalle)} · ${esc(r.revision)}`\n    : (r.avisado ? '📨 Aviso enviado, sin respuesta' : '');\n  return `<tr><td style=\"padding:5px 0;\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#FFFFFF;border:2px solid #F1E9FF;border-radius:16px;\"><tr>\n  <td width=\"44\" style=\"padding:10px 0 10px 10px;\"><div style=\"width:38px;height:38px;border-radius:19px;background:${AVATAR[i % 5]};text-align:center;line-height:38px;font-weight:800;color:#3B2E4F;font-size:14px;\">${esc(ini)}</div></td>\n  <td style=\"padding:10px;\"><div style=\"font-weight:700;color:#3B2E4F;font-size:15px;\">${esc(r.nombre_ficticio)}</div>\n    <div style=\"font-size:11px;color:#9A8FAB;font-family:monospace;\">${esc(r.codigo)}${cfg.curso ? '' : ' · ' + esc(r.curso) + ' ' + esc(r.paralelo)}</div>\n    ${nota ? `<div style=\"font-size:12px;color:#6B5E7B;margin-top:4px;\">${nota}</div>` : ''}</td>\n  <td align=\"right\" style=\"padding:10px;white-space:nowrap;\"><span style=\"background:${e[2]};color:${e[3]};border-radius:999px;padding:6px 10px;font-size:13px;font-weight:700;\">${e[0]} ${e[1]}</span></td>\n  </tr></table></td></tr>`;\n}).join('');\n\nconst html = `<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"></head>\n<body style=\"margin:0;background:#FFF7EC;font-family:'Trebuchet MS',Verdana,Arial,sans-serif;\">\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#FFF7EC;padding:16px 8px;\"><tr><td align=\"center\">\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:600px;\">\n<tr><td style=\"background:#7C5CFF;border-radius:24px;padding:22px 20px;color:#FFFFFF;\">\n  <div style=\"font-size:30px;line-height:1;\">🎒✏️</div>\n  <div style=\"font-size:24px;font-weight:800;margin-top:8px;color:#FFFFFF;\">ARCO Asistencia</div>\n  <div style=\"font-size:15px;color:#FFFFFF;\">¡Hola, profe! Así le fue hoy a <b>${esc(cursoTxt)}</b> 👋</div>\n  <div style=\"display:inline-block;margin-top:10px;background:rgba(255,255,255,.25);border-radius:999px;padding:4px 12px;font-size:13px;color:#FFFFFF;\">📅 ${esc(fechaTxt)}</div>\n</td></tr>\n<tr><td style=\"padding-top:12px;\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr>${chips}</tr></table></td></tr>\n<tr><td style=\"padding:14px 4px 4px;font-weight:800;color:#3B2E4F;font-size:17px;\">🧒 Lista del día <span style=\"font-weight:400;color:#9A8FAB;font-size:13px;\">· ${filas.length} estudiantes</span></td></tr>\n<tr><td><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">${tarjetas || '<tr><td style=\"padding:12px;\">No hay estudiantes para este filtro.</td></tr>'}</table></td></tr>\n<tr><td style=\"padding:14px 6px;text-align:center;color:#9A8FAB;font-size:12px;\">💜 Enviado por ARCO Asistencia · Las justificaciones quedan pendientes hasta que Inspección las revise.</td></tr>\n</table></td></tr></table></body></html>`;\n\nreturn [{ json: {\n  destinatario: cfg.destinatario,\n  asunto: `ARCO · Asistencia ${cursoTxt} · ${fecha}`,\n  html,\n} }];"
+      },
+      "id": "44155644-3062-417f-82fa-b5d4ec56522e",
+      "name": "Armar HTML (reporte)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        656,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.destinatario }}",
+        "subject": "={{ $json.asunto }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "717286bd-4b6c-42f3-b051-cc5cb19eb108",
+      "name": "Enviar correo (reporte)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        896,
+        -96
+      ],
+      "webhookId": "238ab3f3-5afe-43d0-9192-8b7588acf4bd",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CErbgqgo16Qq01Po",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Todos los días 12:15 (reporte)": {
+      "main": [
+        [
+          {
+            "node": "Config reporte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar reporte (demo)": {
+      "main": [
+        [
+          {
+            "node": "Config reporte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config reporte": {
+      "main": [
+        [
+          {
+            "node": "Datos del reporte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos del reporte": {
+      "main": [
+        [
+          {
+            "node": "Armar HTML (reporte)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar HTML (reporte)": {
+      "main": [
+        [
+          {
+            "node": "Enviar correo (reporte)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d94d0730-62a9-489a-89ab-314e1b39c0ac",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3e7a9e46a1bf74338e553d905f226123c26610330819e9a51e926b435546ae0a"
+  },
+  "nodeGroups": [],
+  "id": "oqdo9oogpYvfLsNy",
+  "tags": []
+}
