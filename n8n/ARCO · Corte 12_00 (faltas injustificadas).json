@@ -1,0 +1,372 @@
+{
+  "name": "ARCO · Corte 12:00 (faltas injustificadas)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Justificación de inasistencia",
+        "formDescription": "AsistIA · Complete este formulario dentro de las 24 horas siguientes al aviso. Inspección revisará la justificación.",
+        "formFields": {
+          "values": [
+            {
+              "fieldName": "codigo",
+              "fieldType": "hiddenField"
+            },
+            {
+              "fieldName": "fecha",
+              "fieldType": "hiddenField"
+            },
+            {
+              "fieldLabel": "Nombre del representante",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Motivo",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Enfermedad"
+                  },
+                  {
+                    "option": "Cita médica"
+                  },
+                  {
+                    "option": "Calamidad doméstica"
+                  },
+                  {
+                    "option": "Trámite o viaje familiar"
+                  },
+                  {
+                    "option": "Otro"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Detalle",
+              "fieldType": "textarea",
+              "placeholder": "Explique brevemente el motivo de la falta",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Enviar justificación"
+        }
+      },
+      "id": "f80fe93e-d115-4fb8-80d4-8680f0b596c4",
+      "name": "Formulario de justificación",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        3792,
+        2832
+      ],
+      "webhookId": "0bc67ced-361e-4931-85f4-0d871d35eeb0"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 12 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "0b3d431f-6c38-4fdd-9ce0-02e27b2b2770",
+      "name": "Todos los días 12:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        3440,
+        2320
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a0d0caec-e49b-47c8-ad05-435ce368a241",
+      "name": "Probar ahora (demo)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        3440,
+        2528
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== FILTRO DE LA DEMO =====\n// Deja curso/paralelo vacíos ('') para revisar TODO el colegio.\nreturn [{ json: { curso: '8vo EGB', paralelo: 'A' } }];"
+      },
+      "id": "50de4354-c200-4a41-ab02-bb5e9d80fd5c",
+      "name": "Filtro demo (curso)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3680,
+        2416
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Lee lo que Mario dejó en asistencia hoy. Quien del curso no tenga presente/atraso\n-- queda como falta_injustificada y se avisa UNA sola vez (tabla avisos_falta).\nWITH hoy AS (\n  SELECT (now() AT TIME ZONE 'America/Guayaquil')::date AS d\n),\nlista AS (\n  SELECT e.codigo FROM estudiantes e\n  WHERE true\n  {{ $json.curso ? \"AND e.curso = '\" + $json.curso + \"'\" : \"\" }}\n  {{ $json.paralelo ? \"AND e.paralelo = '\" + $json.paralelo + \"'\" : \"\" }}\n),\nasistieron AS (\n  SELECT DISTINCT a.codigo_estudiante\n  FROM asistencia a, hoy\n  WHERE a.fecha::date = hoy.d\n    AND lower(trim(a.estado)) IN ('presente', 'atraso', 'puntual', 'tarde', 'asistio')\n),\njustificadas AS (\n  SELECT a.codigo_estudiante FROM asistencia a, hoy\n  WHERE a.fecha::date = hoy.d AND a.estado = 'falta_justificada'\n),\nfaltan AS (\n  SELECT codigo FROM lista\n  WHERE codigo NOT IN (SELECT codigo_estudiante FROM asistieron)\n    AND codigo NOT IN (SELECT codigo_estudiante FROM justificadas)\n),\nactualizadas AS (\n  UPDATE asistencia a SET estado = 'falta_injustificada'\n  FROM hoy\n  WHERE a.fecha::date = hoy.d\n    AND a.codigo_estudiante IN (SELECT codigo FROM faltan)\n    AND a.estado <> 'falta_injustificada'\n  RETURNING a.codigo_estudiante\n),\ninsertadas AS (\n  INSERT INTO asistencia (codigo_estudiante, fecha, estado)\n  SELECT f.codigo, hoy.d, 'falta_injustificada'\n  FROM faltan f, hoy\n  WHERE NOT EXISTS (SELECT 1 FROM asistencia a WHERE a.codigo_estudiante = f.codigo AND a.fecha::date = hoy.d)\n  RETURNING codigo_estudiante\n),\navisar AS (\n  INSERT INTO avisos_falta (codigo_estudiante, fecha)\n  SELECT f.codigo, hoy.d FROM faltan f, hoy\n  ON CONFLICT (codigo_estudiante, fecha) DO NOTHING\n  RETURNING codigo_estudiante, fecha, enviado_en\n)\nSELECT e.codigo, e.nombre_ficticio, e.curso, e.paralelo, e.representante_codigo,\n       r.telegram_chat_id, av.fecha::text AS fecha,\n       to_char((av.enviado_en AT TIME ZONE 'America/Guayaquil') + interval '24 hours', 'YYYY-MM-DD HH24:MI') AS vence\nFROM avisar av\nJOIN estudiantes e ON e.codigo = av.codigo_estudiante\nLEFT JOIN representantes r ON r.codigo = e.representante_codigo\nORDER BY e.codigo;",
+        "options": {}
+      },
+      "id": "6d2e0b4f-7cbd-42fa-8dcd-dc39d99cf7e7",
+      "name": "Revisar asistencia y marcar faltas",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        3920,
+        2416
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GirnAI0eaGNDk7i6",
+          "name": "Railway Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Un mensaje por cada falta nueva cuyo representante tiene telegram_chat_id\n// (en la demo: REP-016 y REP-017).\n// URL de producción del formulario (nodo \"Formulario de justificación\"). Vacía = se arma sola.\nconst FORM_URL = 'https://andrews22.app.n8n.cloud/form/0bc67ced-361e-4931-85f4-0d871d35eeb0';\nconst BASE_FORM = FORM_URL || String($execution.resumeFormUrl || '').replace(/form-waiting\\/.*$/, 'form/justificacion');\n\nconst out = [];\nfor (const item of $input.all()) {\n  const d = item.json;\n  if (!d.telegram_chat_id) continue;\n  const enlace = `${BASE_FORM}?codigo=${encodeURIComponent(d.codigo)}&fecha=${d.fecha}`;\n  const mensaje = `AsistIA · Falta injustificada\\n${d.nombre_ficticio} (${d.curso} ${d.paralelo}) no registró su ingreso al colegio el ${d.fecha}.\\n\\nSi la falta tiene justificación, complete este formulario. El enlace es válido 24 horas (hasta el ${d.vence}):\\n${enlace}`;\n  out.push({ json: { ...d, mensaje } });\n}\nreturn out;"
+      },
+      "id": "1cc2e570-f861-409b-824a-40c148df019b",
+      "name": "Preparar avisos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4160,
+        2416
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.telegram_chat_id }}",
+        "text": "={{ $json.mensaje }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "27eb40cd-f941-43b5-95c5-bff31988dc66",
+      "name": "Enviar Telegram (falta)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4400,
+        2416
+      ],
+      "webhookId": "88c47967-3608-4c30-92fd-fd64e49de7a2",
+      "credentials": {
+        "telegramApi": {
+          "id": "1qSTYjc4iNu4f4Oo",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "No se pudo registrar",
+        "completionMessage": "El enlace venció (tenía 24 horas de validez) o no hay una falta pendiente para esa fecha. Comuníquese con Inspección.",
+        "options": {}
+      },
+      "id": "10d9d432-a1d8-4d57-a0b7-c320e48ecbbc",
+      "name": "Enlace vencido",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [
+        4528,
+        2944
+      ],
+      "webhookId": "65218c98-92b8-440a-bd03-eb30343f3a68"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Justificación recibida",
+        "completionMessage": "=Gracias. Inspección revisará la justificación de {{ $json.codigo }} del {{ $json.fecha }}.",
+        "options": {}
+      },
+      "id": "acfc8612-356f-4052-babe-165988e371c0",
+      "name": "Justificación recibida",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [
+        4528,
+        2720
+      ],
+      "webhookId": "ad2e0472-42c7-4b85-9de9-2dfbcd74c895"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "58e8dc82-c4b9-457f-a2a5-3de76af99b81",
+              "leftValue": "={{ String($json.aceptada) }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7cedc212-8e08-495c-9d45-6f6e26697f87",
+      "name": "¿Aceptada?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        4288,
+        2832
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Acepta solo si se avisó esa falta hace menos de 24 h y sigue injustificada.\nWITH datos AS (\n  SELECT $1::text AS codigo, $2::date AS fecha\n),\nvalida AS (\n  SELECT d.codigo, d.fecha\n  FROM datos d\n  JOIN avisos_falta af ON af.codigo_estudiante = d.codigo AND af.fecha = d.fecha\n  WHERE now() <= af.enviado_en + interval '24 hours'\n    AND EXISTS (SELECT 1 FROM asistencia a\n                WHERE a.codigo_estudiante = d.codigo AND a.fecha::date = d.fecha\n                  AND a.estado = 'falta_injustificada')\n),\nguardada AS (\n  INSERT INTO justificaciones (codigo_estudiante, fecha, representante, motivo, detalle)\n  SELECT codigo, fecha, $3, $4, $5 FROM valida\n  ON CONFLICT (codigo_estudiante, fecha) DO UPDATE\n    SET representante = EXCLUDED.representante, motivo = EXCLUDED.motivo,\n        detalle = EXCLUDED.detalle, enviado_en = now(), revision = 'pendiente'\n  RETURNING codigo_estudiante\n)\nSELECT (SELECT count(*) FROM guardada) > 0 AS aceptada,\n       (SELECT codigo FROM datos) AS codigo,\n       (SELECT fecha::text FROM datos) AS fecha;",
+        "options": {
+          "queryReplacement": "={{ [ /^EST-\\d+$/i.test(String($json.codigo || '')) ? String($json.codigo).toUpperCase() : 'SIN-CODIGO', /^\\d{4}-\\d{2}-\\d{2}$/.test(String($json.fecha || '')) ? $json.fecha : '1900-01-01', $json['Nombre del representante'], $json['Motivo'], $json['Detalle'] ] }}"
+        }
+      },
+      "id": "6a2e6b0c-1170-43d4-9056-95ed8458315c",
+      "name": "Validar y guardar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        4048,
+        2832
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GirnAI0eaGNDk7i6",
+          "name": "Railway Postgres"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Formulario de justificación": {
+      "main": [
+        [
+          {
+            "node": "Validar y guardar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Todos los días 12:00": {
+      "main": [
+        [
+          {
+            "node": "Filtro demo (curso)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Probar ahora (demo)": {
+      "main": [
+        [
+          {
+            "node": "Filtro demo (curso)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro demo (curso)": {
+      "main": [
+        [
+          {
+            "node": "Revisar asistencia y marcar faltas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisar asistencia y marcar faltas": {
+      "main": [
+        [
+          {
+            "node": "Preparar avisos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar avisos": {
+      "main": [
+        [
+          {
+            "node": "Enviar Telegram (falta)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Aceptada?": {
+      "main": [
+        [
+          {
+            "node": "Justificación recibida",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enlace vencido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar y guardar": {
+      "main": [
+        [
+          {
+            "node": "¿Aceptada?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c627c44d-09a6-48b0-9751-09fe530f37f6",
+  "meta": {
+    "instanceId": "3e7a9e46a1bf74338e553d905f226123c26610330819e9a51e926b435546ae0a"
+  },
+  "nodeGroups": [],
+  "id": "kbYjYaM301cYXadl",
+  "tags": []
+}
