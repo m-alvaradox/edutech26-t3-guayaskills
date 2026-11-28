@@ -19,8 +19,8 @@ function mostrarHora(value) {
 
 function Escaner() {
   const [horaActual, setHoraActual] = useState("");
-  const [res, setRes] = useState(null); const [camErr, setCamErr] = useState(false); const [procesando, setProcesando] = useState(false); const [esperandoAccion, setEsperandoAccion] = useState(false);
-  const procesandoRef = useRef(false); const esperandoAccionRef = useRef(false); const ultimoQr = useRef(""); const handleRef = useRef(null);
+  const [res, setRes] = useState(null); const [camErr, setCamErr] = useState(false); const [procesando, setProcesando] = useState(false);
+  const procesandoRef = useRef(false); const pausaEscaneoRef = useRef(false); const ultimoQr = useRef(""); const handleRef = useRef(null);
 
   useEffect(() => {
     const actualizarHora = () => setHoraActual(new Date().toLocaleTimeString("es-EC", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }));
@@ -30,7 +30,7 @@ function Escaner() {
   }, []);
 
   handleRef.current = async (code, desdeCamara = false) => {
-    if (procesandoRef.current || esperandoAccionRef.current || (desdeCamara && ultimoQr.current === code)) return;
+    if (procesandoRef.current || pausaEscaneoRef.current || (desdeCamara && ultimoQr.current === code)) return;
     if (desdeCamara) ultimoQr.current = code;
     procesandoRef.current = true;
     setProcesando(true);
@@ -74,11 +74,20 @@ function Escaner() {
       setRes({ tipo: "error", msg: error instanceof Error ? error.message : "Ocurrió un error al registrar." });
     } finally {
       procesandoRef.current = false;
-      esperandoAccionRef.current = true;
-      setEsperandoAccion(true);
+      pausaEscaneoRef.current = true;
       setProcesando(false);
     }
   };
+
+  useEffect(() => {
+    if (!res) return;
+    const timer = setTimeout(() => {
+      if (res.tipo === "error") ultimoQr.current = "";
+      pausaEscaneoRef.current = false;
+      setRes(null);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [res]);
 
   useEffect(() => {
     let sc, activo = true;
@@ -86,19 +95,13 @@ function Escaner() {
       if (!activo) return;
       sc = new Html5Qrcode("lector");
       sc.start({ facingMode: "environment" }, { fps: 10, qrbox: 240 }, (t) => handleRef.current(t, true), () => {
-        if (!procesandoRef.current && !esperandoAccionRef.current) ultimoQr.current = "";
+        if (!procesandoRef.current && !pausaEscaneoRef.current) ultimoQr.current = "";
       }).catch(() => setCamErr(true));
     });
     return () => { activo = false; if (sc?.isScanning) sc.stop().then(() => sc.clear()).catch(() => {}); };
   }, []);
 
   const titulo = { asistio: "Ingreso a tiempo", atraso: "Ingreso con atraso", dup: "Ya se encuentra registrado", error: "No se pudo registrar" };
-  const continuarEscaneo = () => {
-    if (res?.tipo === "error") ultimoQr.current = "";
-    esperandoAccionRef.current = false;
-    setEsperandoAccion(false);
-    setRes(null);
-  };
 
   return (
     <>
@@ -107,19 +110,15 @@ function Escaner() {
         <div className="stat sinreg">Hora actual<b>{horaActual || "--:--:--"}</b></div>
       </div>
       <div className="split">
-        <div>
+        <div className="scan-area">
           <div id="lector" />
           {camErr && <p className="err">No se pudo abrir la cámara. Da permiso al navegador y vuelve a cargar la página.</p>}
-        </div>
-        <div>
-          <div className={`res ${procesando ? "idle" : res ? res.tipo : "idle"}`} aria-live="polite">
+          {(procesando || res) && <div className={`res scan-result ${procesando ? "idle" : res.tipo}`} aria-live="polite">
             {procesando && <p>Registrando asistencia…</p>}
-            {!procesando && !res && !esperandoAccion && <p>Esperando un carnet…</p>}
             {!procesando && res?.tipo === "error" && <><h2>{titulo.error}</h2><p>{res.msg}</p></>}
             {!procesando && res?.tipo === "dup" && <><h2>{titulo.dup}</h2><p>{res.msg}</p></>}
             {!procesando && res && res.tipo !== "error" && res.tipo !== "dup" && <><p>{titulo[res.tipo]}</p><h2>{res.st.nombre}</h2><p>{res.st.curso} · {res.st.paralelo} · {res.st.id} · {mostrarHora(res.hora)}</p></>}
-            {!procesando && esperandoAccion && <button className="btn" type="button" onClick={continuarEscaneo}>{res?.tipo === "error" ? "Intentar de nuevo" : "Escanear nuevo"}</button>}
-          </div>
+          </div>}
         </div>
       </div>
     </>
