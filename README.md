@@ -315,10 +315,10 @@ La sección 8 describe cómo protegimos los datos en la investigación. En una i
 
 | Integrante | Rol | Usuario GitHub |
 |---|---|---|
-| Andrés | Bases de datos, backend (workflows n8n de corte, justificación y reporte) y documentación | [Anlaye22] |
-| Mario Alvarado | Flujo de automatización n8n y spitch(n8n) | [m-alvaradox] |
-| Diego Alay | Frontend y presentación (pitch) | [Dalay20] |
-| Matías Zuniña | Frontend y prototipo | [COMPLETAR] |
+| Andrés | Bases de datos, backend (workflows n8n de corte, justificación y reporte) y documentación | [@Anlaye22](https://github.com/Anlaye22) |
+| Mario Alvarado | Flujo de automatización (n8n) | [@m-alvaradox](https://github.com/m-alvaradox) |
+| Diego Alay | Frontend y presentación (pitch) | [@Dalay20](https://github.com/Dalay20) |
+| Matías Zuniña | Frontend y prototipo | [@matias2216](https://github.com/matias2216) |
 
 ## 18. Estructura del repositorio
 
