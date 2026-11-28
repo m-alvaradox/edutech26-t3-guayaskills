@@ -1,0 +1,2 @@
+# PRIOR_WORK.md
+Todo el código, los workflows de n8n, la base de datos y la documentación de ARCO se crearon durante la ventana oficial del hackathon (viernes 27 nov 17:00 – sábado 28 nov 14:00). No reutilizamos código, plantillas ni proyectos previos del equipo. Usamos solo librerías públicas (Next.js) y servicios externos (n8n Cloud, Railway, Telegram, Gmail).
