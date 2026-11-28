@@ -1,16 +1,30 @@
-# edutech26-t3-controlasistencia
+## Planteamiento de la Problemática
 
+La asistencia regular a clases constituye un factor fundamental para el desarrollo académico de los estudiantes, debido a su relación con la continuidad del aprendizaje, el rendimiento escolar y la culminación exitosa de sus estudios. En este contexto, tanto los padres de familia como los docentes desempeñan un papel importante en la prevención del ausentismo escolar, mediante el seguimiento de la asistencia y la identificación oportuna de las inasistencias.
 
+Según [1], el 73 % de los padres de familia considera que asistir regularmente a clases es determinante para el éxito académico y la graduación de sus hijos. Asimismo, [2] señala que el 90 % de los padres encuestados está dispuesto a reducir las ausencias innecesarias, solicitar las tareas pendientes a los docentes y conversar con sus hijos sobre la importancia de asistir a clases. Estas cifras evidencian el interés y compromiso de los representantes por participar activamente en la educación de sus hijos. Sin embargo, para que esta participación sea efectiva, es necesario que dispongan de información oportuna sobre su asistencia escolar.
 
-## 1. Contexto y problema observado
+Por otra parte, los docentes deben cumplir diversas funciones pedagógicas y administrativas, entre las cuales se encuentran el registro de asistencia, la elaboración de reportes y la comunicación con los padres de familia. Cuando estas actividades se realizan manualmente, ya sea mediante registros físicos o plataformas digitales que requieren el ingreso individual de información, pueden generar una carga de trabajo adicional, errores de registro y retrasos en la comunicación de las inasistencias.
 
-En muchos colegios, el control de ingreso y asistencia se hace **a mano**. El inspector o el tutor registra a los estudiantes en papel o en una hoja, revisa los atrasos uno por uno, llama a los representantes de los que faltan y al final del mes consolida los reportes que pide la institución.
+De acuerdo con [3], el 52 % de los docentes identifica el exceso de trabajo administrativo como una fuente de estrés laboral, mientras que aproximadamente el 6 % de su tiempo laboral se destina a actividades administrativas. La organización incluye expresamente el registro de asistencia entre estas actividades, lo que evidencia la importancia de optimizar los procesos administrativos dentro de las instituciones educativas.
 
-**Contexto Ecuador**
+Por otra parte, [2] identificó que únicamente el 30 % de los padres encuestados reconocía que sus hijos habían faltado diez o más días a clases, aunque todos los estudiantes considerados en la encuesta presentaban esa cantidad de inasistencias. Además, mientras que el 72 % de los padres considera a los docentes como la fuente de mayor confianza para abordar temas relacionados con la asistencia escolar, solamente el 42 % manifestó haber sido contactado personalmente por algún representante de la institución educativa sobre este tema durante los últimos seis meses.
 
-- En PISA 2025, el **53 %** de los estudiantes ecuatorianos de 15 años dijo haber llegado tarde y el **31 %** haber faltado un día completo en las dos semanas previas a la prueba ([Primicias, informe PISA 2025](https://www.primicias.ec/sociedad/condiciones-estudiantes-colegios-ecuador-informe-pisa2025-132119/)).
-- Más de **450.000** niños y adolescentes de 3 a 17 años **no estaban inscritos** en el sistema educativo en abril de 2025, según el Ministerio de Educación ([Primicias, 2-abr-2025](https://www.primicias.ec/sociedad/ecuador-estudiantes-ninos-escuelas-abandono-ministerio-educacion-93071/)). Son no inscritos, no abandonos.
-- La UNESCO señala que detectar a tiempo a los estudiantes en riesgo es clave para prevenir el abandono escolar en América Latina y el Caribe ([UNESCO](https://www.unesco.org/es/articles/los-sistemas-de-alerta-temprana-para-prevenir-el-abandono-escolar-en-america-latina-y-el-caribe)), y el Banco Mundial y el BID (2024) recomiendan identificar a los estudiantes en riesgo como prioridad regional ([Banco Mundial](https://www.bancomundial.org/es/news/press-release/2024/03/01/banco-mundial-bid-crisis-educacion-america-latina-caribe)).
+Estos resultados evidencian una brecha entre el interés de los padres de familia por conocer la situación escolar de sus hijos y la comunicación que reciben por parte de las instituciones educativas. A su vez, los procesos manuales de registro, consolidación y comunicación de la asistencia pueden representar una carga administrativa adicional para los docentes, particularmente para aquellos que desempeñan funciones de tutoría.
+
+En consecuencia, la problemática radica en las limitaciones de los procesos de registro, seguimiento y comunicación de la asistencia estudiantil, las cuales pueden incrementar la carga administrativa de los docentes y dificultar que los padres de familia intervengan oportunamente frente a las inasistencias, con posibles consecuencias sobre la continuidad del aprendizaje y el rendimiento académico de los estudiantes.
+
+## Formulación del problema
+
+**¿Cómo optimizar el registro, seguimiento y comunicación de la asistencia estudiantil para reducir la carga administrativa de los docentes tutores y facilitar a los padres de familia el acceso oportuno a la información, contribuyendo a la prevención del ausentismo escolar?**
+
+## **Referencias bibliográficas**
+
+[1] N+ Univision, “Padres y madres se muestran tolerantes con el ausentismo escolar a pesar de sus consecuencias negativas,” *Univision Noticias*, 5 ago. 2016. [En línea]. Disponible en: [https://www.univision.com/noticias/politica-de-educacion/padres-y-madres-se-muestran-tolerantes-con-el-ausentismo-escolar-a-pesar-de-sus-consecuencias-negativas](https://www.univision.com/noticias/politica-de-educacion/padres-y-madres-se-muestran-tolerantes-con-el-ausentismo-escolar-a-pesar-de-sus-consecuencias-negativas?utm_source=chatgpt.com). [Accedido: 27-nov-2026].
+
+[2] Attendance Works, “How Parents Really Feel About Attendance,” 18 feb. 2016. [En línea]. Disponible en: [https://www.attendanceworks.org/parents-really-feel-attendance/](https://www.attendanceworks.org/parents-really-feel-attendance/?utm_source=chatgpt.com). [Accedido: 27-nov-2026].
+
+[3] OECD, “The demands of teaching,” en *Results from TALIS 2024: The State of Teaching*. París, Francia: OECD Publishing, 2025. [En línea]. Disponible en: [https://www.oecd.org/en/publications/results-from-talis-2024_90df6235-en/full-report/the-demands-of-teaching_0e941e2f.html](https://www.oecd.org/en/publications/results-from-talis-2024_90df6235-en/full-report/the-demands-of-teaching_0e941e2f.html?utm_source=chatgpt.com). [Accedido: 27-nov-2026].
 
 ## 2. Usuarios
 
